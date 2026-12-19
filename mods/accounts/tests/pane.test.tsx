@@ -278,6 +278,8 @@ test('the switch dialog names the account and focuses Cancel first', async ($, o
   const ui = await mountPane($, 'terminal')
   expect(await ui.find({ type: 'Text', text: 'Switch to jun@example.org?' })).toBeDefined()
   expect((await ui.find({ key: 'dialog-cancel' }))?.props.autoFocus).toBe(true)
+  // Claude Code's own question about the conversation's history is announced, never answered for the person.
+  expect(await ui.find({ type: 'Text', text: /history is shared with this account/ })).toBeDefined()
   // No restart is asked: Claude Code reads the stored login again before it refreshes, so an open window follows the switch.
   expect(await ui.find({ type: 'Text', text: /window opened before the switch/ })).toBeUndefined()
   expect((await ui.find({ key: 'dialog-confirm' }))?.props.autoFocus).toBeUndefined()

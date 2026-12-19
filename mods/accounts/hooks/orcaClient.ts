@@ -115,9 +115,13 @@ export async function orcaCopyPlace(io: Io, orcaId: string): Promise<OrcaCopyPla
   return null
 }
 
-/** Asks Orca for its Claude logins, and keeps what it says for every session. */
+/**
+ * Asks Orca for its Claude logins, and keeps what it says for every session.
+ * `refreshUsage` is true in Orca where a request leaves it out: Orca then looks
+ * up every account's usage at the endpoint this mod reads, and answers after it.
+ */
 export async function orcaClaude(io: Io, m: Messages): Promise<OrcaReach> {
-  const answer = await orcaRequest(io, m, 'accounts.list', undefined, ORCA_LIST_SECONDS)
+  const answer = await orcaRequest(io, m, 'accounts.list', { refreshUsage: false }, ORCA_LIST_SECONDS)
   const now = await io.now()
   if (answer.kind === 'absent') {
     await io.store.delete(ORCA_KEY)

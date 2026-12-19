@@ -2,6 +2,18 @@
 
 Every plugin in this repository shares one version, kept in `VERSION`. `scripts/sync.mjs` writes it into each plugin's manifest and copies this file into each plugin, where the pane header reads the release date from the heading of its version: `## <version> (<YYYY-MM-DD>)`.
 
+## 0.7.5 (2026-12-19)
+
+> [!IMPORTANT]
+> After updating, run `/reload-plugins` in every open Claude Code window.
+
+### Accounts (`sc-accounts`)
+
+- Orca is asked for its account list without looking usage up: an Orca such as 1.4.308 otherwise looked up every account it keeps each time, at the endpoint sc-accounts reads next.
+- The live account's lookup is timed per account, so sessions in different config folders, each on another account, no longer hold each other's lookups back.
+- A response that reports neither the five-hour nor the weekly window no longer marks older figures as just read.
+- The switch dialog says that Claude Code may ask before a conversation started on another account goes on with this one, and the docs say where each answer is kept.
+
 ## 0.7.4 (2026-11-24)
 
 > [!IMPORTANT]

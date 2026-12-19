@@ -22,10 +22,16 @@ import { LIVE_POLL_MS, afterRateLimit, afterSuccess, isAutomaticLookupDue, readS
  */
 
 const LOOKUP_KEY = 'lookup'
-/** The `$.store` key holding when any session last looked the live account up. */
-export const LIVE_LOOKUP_KEY = 'liveLookupAt'
+/**
+ * The `$.store` key holding when any session last looked this live account up:
+ * one per account, as sessions in different config folders each have another.
+ */
+const liveLookupKey = (uuid: string) => `liveLookupAt:${uuid}`
 /** How long the usage endpoint may take to answer. */
 const USAGE_TIMEOUT_MS = 15_000
+
+/** Whether a window a response reported is one of the account's own: the five-hour or the weekly one. */
+const isAccountWindow = (window: MeasuredWindow): boolean => window.kind === 'five_hour' || window.kind === 'seven_day'
 
 /** The login changed between reading whose it is and looking it up: the answer would be another account's. */
 class LoginChangedError extends Error {}
@@ -98,7 +104,7 @@ export async function refreshLive(ctx: AccountsContext): Promise<void> {
   const { io } = ctx
   const liveUuid = await syncLive(ctx)
   if (liveUuid === null) return
-  await io.store.set(LIVE_LOOKUP_KEY, await io.now())
+  await io.store.set(liveLookupKey(liveUuid), await io.now())
   let reading: UsageView
   try {
     reading = await readingFor(ctx, liveUuid, liveUuid, await readLiveCredential(io))
@@ -110,10 +116,12 @@ export async function refreshLive(ctx: AccountsContext): Promise<void> {
   await io.store.set(USAGE_KEY, { ...lookedUpOnly(await io.store.get(USAGE_KEY)), [liveUuid]: reading })
 }
 
-/** Looks the live account up when no session has for `LIVE_POLL_MS` and no 429 holds lookups back: it stays current between Claude Code's own readings. */
+/** Looks this session's live account up when no session has for `LIVE_POLL_MS` and no 429 holds lookups back: it stays current between Claude Code's own readings. */
 export async function pollLive(ctx: AccountsContext): Promise<void> {
   const { io } = ctx
-  const lastLiveLookup = Number((await io.store.get(LIVE_LOOKUP_KEY)) ?? 0)
+  const liveUuid = await ctx.live.get()
+  if (liveUuid === null) return
+  const lastLiveLookup = Number((await io.store.get(liveLookupKey(liveUuid))) ?? 0)
   const { backoffUntil } = readShared(await io.store.get(LOOKUP_KEY))
   const now = await io.now()
   if (now >= backoffUntil && now - lastLiveLookup >= LIVE_POLL_MS) await refreshLive(ctx)
@@ -204,7 +212,7 @@ export async function adoptSessionFigures(ctx: AccountsContext, windows: readonl
   const liveUuid = host?.uuid ?? (await ctx.live.get())
   if (liveUuid === null) return
   if (host === null && (turnStartedAt === 0 || turnStartedAt <= (await figuresTrustedFrom(io)))) return
-  const measured = windows.filter(window => window.kind === 'five_hour' || window.kind === 'seven_day')
+  const measured = windows.filter(isAccountWindow)
   if (measured.length === 0) return
   const now = await io.now()
   const current = (await ctx.usage.get())[liveUuid]
@@ -227,7 +235,8 @@ export async function adoptSessionFigures(ctx: AccountsContext, windows: readonl
  */
 export async function adoptMeasured(ctx: AccountsContext, windows: readonly MeasuredWindow[], turnStartedAt: number): Promise<void> {
   const { io } = ctx
-  if (windows.length === 0) return
+  // A gateway's spend limit alone says nothing of the account's windows: the reading keeps its time.
+  if (!windows.some(isAccountWindow)) return
   // A host's account answers this session's requests for the whole session: its figures are its own.
   const host = await hostAccount(io)
   if (host !== null) return fileMeasured(ctx, host.uuid, windows)

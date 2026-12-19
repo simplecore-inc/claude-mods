@@ -148,7 +148,7 @@ export function AccountsPane(ui: ElementTable, model: PaneModel, actions: PaneAc
   const switching = dialog?.kind === 'switch' ? model.accounts.find(one => one.uuid === dialog.uuid) : undefined
   if (switching) {
     // With Orca writing the Claude login here, the switch selects the account in Orca too.
-    const lines: DialogLine[] = [{ text: m.switchHint, tone: 'muted' }, ...(model.isOrcaSelecting ? [{ text: m.switchOrcaHint, tone: 'muted' } as const] : [])]
+    const lines: DialogLine[] = [{ text: m.switchHint, tone: 'muted' }, { text: m.switchHistoryHint, tone: 'muted' }, ...(model.isOrcaSelecting ? [{ text: m.switchOrcaHint, tone: 'muted' } as const] : [])]
 
     // Cancel holds the keyboard first: an Enter meant for the prompt never switches every session's login.
     return Dialog(ui, bodyColumns, header, m.switchTitle(switching.email), lines, { label: m.switchButton, onPress: () => actions.switchTo(switching.uuid) }, cancel, focused, 'cancel')

@@ -245,7 +245,7 @@ test('a switch changes the account and keeps the MCP connectors\' and plugins\' 
 test('with Orca running and writing another login, a switch selects the account in Orca too, so Orca keeps it', async ($, on) => {
   const world = machine(on, { accounts: [ORCA_MINA, ORCA_JUN], activeId: 'o-mina' })
   expect(await run($, 'use 2')).toBe('Switched to jun@example.org, in Orca too. Running sessions use it from their next request.')
-  expect(world.orcaCalls).toEqual([{ method: 'accounts.list' }, { method: 'accounts.selectClaude', params: { accountId: 'o-jun' } }])
+  expect(world.orcaCalls).toEqual([{ method: 'accounts.list', params: { refreshUsage: false } }, { method: 'accounts.selectClaude', params: { accountId: 'o-jun' } }])
   // Written here as well, so Orca takes the fresher of its copy and this one.
   expect(world.liveToken()).toBe('a-jun')
   expect(world.changes().at(-1)).toMatchObject({ kind: 'switch', orca: 'select', to: 'jun@example.org' })
@@ -257,14 +257,14 @@ test('with Orca running and holding no login for the account, a switch is refuse
     'account-switch: Orca writes mina@example.com\'s login into Claude Code and holds none for jun@example.org, so a switch would be put back to mina@example.com. Add jun@example.org in Orca (Manage accounts, or orca account add), then switch again.',
   )
   expect(world.liveToken()).toBe('a-mina')
-  expect(world.orcaCalls).toEqual([{ method: 'accounts.list' }])
+  expect(world.orcaCalls).toEqual([{ method: 'accounts.list', params: { refreshUsage: false } }])
   expect(world.changes()).toEqual([])
 })
 
 test('with Orca running but leaving the login alone, a switch is made here only', async ($, on) => {
   const world = machine(on, { accounts: [ORCA_MINA, ORCA_JUN], activeId: null })
   expect(await run($, 'use 2')).toBe('Switched to jun@example.org. Running sessions use it from their next request.')
-  expect(world.orcaCalls).toEqual([{ method: 'accounts.list' }])
+  expect(world.orcaCalls).toEqual([{ method: 'accounts.list', params: { refreshUsage: false } }])
   expect(world.liveToken()).toBe('a-jun')
 })
 
